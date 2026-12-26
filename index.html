@@ -1,19 +1,16 @@
 <!DOCTYPE html>
 <html>
 <body style="font-family: sans-serif; text-align: center; padding-top: 80px; background: #111; color: #fff;">
-  <button id="btn" style="font-size: 24px; padding: 25px; border-radius: 15px; background: #00d26a; border: none; color: #000; font-weight: bold;">Подключить micro:bit</button>
-  <p id="status" style="font-size: 22px; margin-top: 30px;">Нажми кнопку выше</p>
+  <button id="btn" style="font-size: 24px; padding: 25px; border-radius: 15px; background: #00d26a; border: none; color: #000; font-weight: bold;">1. Подключить micro:bit</button>
+  <br>
+  <button id="sendBtn" style="display:none; font-size: 24px; padding: 25px; border-radius: 15px; background: #0088ff; border: none; color: #fff; font-weight: bold; margin-top: 25px;">2. Отправить на плату</button>
+  <p id="status" style="font-size: 22px; margin-top: 30px;">Нажми зеленую кнопку</p>
 
 <script>
 const UART_SERVICE = "6e400001-b5a3-f393-e0a9-e50e24dcca9e";
-const TX_CHAR = "6e400002-b5a3-f393-e0a9-e50e24dcca9e";
-const RX_CHAR = "6e400003-b5a3-f393-e0a9-e50e24dcca9e";
+const TX_CHAR = "6e400003-b5a3-f393-e0a9-e50e24dcca9e";
+const RX_CHAR = "6e400002-b5a3-f393-e0a9-e50e24dcca9e";
 let rxCharacteristic;
-
-const params = new URLSearchParams(window.location.search);
-if (params.has("reply")) {
-  document.getElementById("status").innerText = "Ответ получен: " + params.get("reply") + "\nНажми кнопку выше, чтобы отправить на плату!";
-}
 
 document.getElementById("btn").onclick = async () => {
   try {
@@ -28,23 +25,27 @@ document.getElementById("btn").onclick = async () => {
     rxCharacteristic = await service.getCharacteristic(RX_CHAR);
     const txCharacteristic = await service.getCharacteristic(TX_CHAR);
     await txCharacteristic.startNotifications();
-
-    if (params.has("reply")) {
-      let reply = params.get("reply") + "\n";
-      document.getElementById("status").innerText = "Отправляю на плату: " + reply;
-      await rxCharacteristic.writeValue(new TextEncoder().encode(reply));
-      window.history.replaceState({}, document.title, window.location.pathname);
-    } else {
-      document.getElementById("status").innerText = "Готово! Жми A на micro:bit";
-    }
+    
+    document.getElementById("status").innerText = "Подключено! Жми A на micro:bit";
 
     txCharacteristic.addEventListener("characteristicvaluechanged", (e) => {
       let msg = new TextDecoder().decode(e.target.value).trim();
       if (msg === "hi") {
-        let backUrl = encodeURIComponent(window.location.href.split("?")[0]);
-        window.location.href = "scriptable:///run/GigaBridge?q=Skazhi%20Privet&x_success=" + backUrl;
+        document.getElementById("status").innerText = "Спрашиваю GigaChat...";
+        document.getElementById("sendBtn").style.display = "inline-block";
+        window.open("scriptable:///run/GigaBridge?q=Skazhi%20Privet", "_blank");
       }
     });
+  } catch (err) {
+    document.getElementById("status").innerText = "Ошибка: " + err;
+  }
+};
+
+document.getElementById("sendBtn").onclick = async () => {
+  try {
+    let text = await navigator.clipboard.readText();
+    document.getElementById("status").innerText = "Улетело на плату: " + text;
+    await rxCharacteristic.writeValue(new TextEncoder().encode(text + "\n"));
   } catch (err) {
     document.getElementById("status").innerText = "Ошибка: " + err;
   }
