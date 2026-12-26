@@ -1,10 +1,12 @@
 <!DOCTYPE html>
 <html>
-<body style="font-family: sans-serif; text-align: center; padding-top: 80px; background: #111; color: #fff;">
-  <button id="btn" style="font-size: 24px; padding: 25px; border-radius: 15px; background: #00d26a; border: none; color: #000; font-weight: bold;">1. Подключить micro:bit</button>
+<body style="font-family: sans-serif; text-align: center; padding-top: 60px; background: #111; color: #fff;">
+  <button id="btn" style="font-size: 22px; padding: 20px; border-radius: 15px; background: #00d26a; border: none; color: #000; font-weight: bold;">1. Подключить micro:bit</button>
   <br>
-  <button id="sendBtn" style="display:none; font-size: 24px; padding: 25px; border-radius: 15px; background: #0088ff; border: none; color: #fff; font-weight: bold; margin-top: 25px;">2. Отправить на плату</button>
-  <p id="status" style="font-size: 22px; margin-top: 30px;">Нажми зеленую кнопку</p>
+  <a id="gigaLink" href="scriptable:///run/GigaBridge?q=Skazhi%20Privet" style="display:none; font-size: 22px; padding: 20px; border-radius: 15px; background: #ff9500; color: #000; font-weight: bold; text-decoration: none; margin-top: 20px;">2. Спросить GigaChat</a>
+  <br>
+  <button id="sendBtn" style="display:none; font-size: 22px; padding: 20px; border-radius: 15px; background: #0088ff; border: none; color: #fff; font-weight: bold; margin-top: 20px;">3. Отправить на плату</button>
+  <p id="status" style="font-size: 20px; margin-top: 30px;">Нажми зеленую кнопку</p>
 
 <script>
 const UART_SERVICE = "6e400001-b5a3-f393-e0a9-e50e24dcca9e";
@@ -31,9 +33,9 @@ document.getElementById("btn").onclick = async () => {
     txCharacteristic.addEventListener("characteristicvaluechanged", (e) => {
       let msg = new TextDecoder().decode(e.target.value).trim();
       if (msg === "hi") {
-        document.getElementById("status").innerText = "Спрашиваю GigaChat...";
+        document.getElementById("status").innerText = "Сигнал с платы пойман! Жми оранжевую кнопку:";
+        document.getElementById("gigaLink").style.display = "inline-block";
         document.getElementById("sendBtn").style.display = "inline-block";
-        window.open("scriptable:///run/GigaBridge?q=Skazhi%20Privet", "_blank");
       }
     });
   } catch (err) {
