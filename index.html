@@ -1,12 +1,8 @@
 <!DOCTYPE html>
 <html>
-<body style="font-family: sans-serif; text-align: center; padding-top: 60px; background: #111; color: #fff;">
-  <button id="btn" style="font-size: 22px; padding: 20px; border-radius: 15px; background: #00d26a; border: none; color: #000; font-weight: bold;">1. Подключить micro:bit</button>
-  <br>
-  <a id="gigaLink" href="scriptable:///run/GigaBridge" style="display:none; font-size: 22px; padding: 20px; border-radius: 15px; background: #ff9500; color: #000; font-weight: bold; text-decoration: none; margin-top: 20px;">2. Спросить GigaChat</a>
-  <br>
-  <button id="sendBtn" style="display:none; font-size: 22px; padding: 20px; border-radius: 15px; background: #0088ff; border: none; color: #fff; font-weight: bold; margin-top: 20px;">3. Отправить на плату</button>
-  <p id="status" style="font-size: 20px; margin-top: 30px;">Нажми зеленую кнопку</p>
+<body style="font-family: sans-serif; text-align: center; padding-top: 80px; background: #111; color: #fff;">
+  <button id="btn" style="font-size: 24px; padding: 25px; border-radius: 15px; background: #00d26a; border: none; color: #000; font-weight: bold;">Подключить micro:bit</button>
+  <p id="status" style="font-size: 22px; margin-top: 30px;">Нажми кнопку выше</p>
 
 <script>
 const UART_SERVICE = "6e400001-b5a3-f393-e0a9-e50e24dcca9e";
@@ -28,26 +24,19 @@ document.getElementById("btn").onclick = async () => {
     const txCharacteristic = await service.getCharacteristic(TX_CHAR);
     await txCharacteristic.startNotifications();
     
-    document.getElementById("status").innerText = "Подключено! Жми A на micro:bit";
+    document.getElementById("status").innerText = "Готово! Убирай телефон в карман и жми A";
 
-    txCharacteristic.addEventListener("characteristicvaluechanged", (e) => {
+    txCharacteristic.addEventListener("characteristicvaluechanged", async (e) => {
       let msg = new TextDecoder().decode(e.target.value).trim();
       if (msg === "hi") {
-        document.getElementById("status").innerText = "Сигнал с платы пойман! Жми оранжевую кнопку:";
-        document.getElementById("gigaLink").style.display = "inline-block";
-        document.getElementById("sendBtn").style.display = "inline-block";
+        document.getElementById("status").innerText = "Думаю...";
+        const url = "https : // text . pollinations . ai / Say%20Hello%20in%201%20English%20word".replaceAll(" ", "");
+        const res = await fetch(url);
+        const reply = (await res.text()).trim().slice(0, 20);
+        document.getElementById("status").innerText = "Ответ: " + reply;
+        await rxCharacteristic.writeValue(new TextEncoder().encode(reply + "\n"));
       }
     });
-  } catch (err) {
-    document.getElementById("status").innerText = "Ошибка: " + err;
-  }
-};
-
-document.getElementById("sendBtn").onclick = async () => {
-  try {
-    let text = await navigator.clipboard.readText();
-    document.getElementById("status").innerText = "Улетело на плату: " + text;
-    await rxCharacteristic.writeValue(new TextEncoder().encode(text + "\n"));
   } catch (err) {
     document.getElementById("status").innerText = "Ошибка: " + err;
   }
