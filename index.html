@@ -24,16 +24,19 @@ document.getElementById("btn").onclick = async () => {
     const txCharacteristic = await service.getCharacteristic(TX_CHAR);
     await txCharacteristic.startNotifications();
     
-    document.getElementById("status").innerText = "Готово! Убирай телефон в карман и жми A";
+    document.getElementById("status").innerText = "Чат готов! Набирай текст на micro:bit";
 
     txCharacteristic.addEventListener("characteristicvaluechanged", async (e) => {
-      let msg = new TextDecoder().decode(e.target.value).trim();
-      if (msg === "hi") {
-        document.getElementById("status").innerText = "Думаю...";
-        const url = "https : // text . pollinations . ai / Say%20Hello%20in%201%20English%20word".replaceAll(" ", "");
+      let userText = new TextDecoder().decode(e.target.value).trim();
+      if (userText.length > 0) {
+        document.getElementById("status").innerText = "Ты: " + userText + "\nДумаю...";
+        let prompt = encodeURIComponent("Answer very shortly (max 25 chars) in English: " + userText);
+        let url = ("https : // text . pollinations . ai / " + prompt + "?seed=" + Math.random()).replaceAll(" ", "");
+        
         const res = await fetch(url);
-        const reply = (await res.text()).trim().slice(0, 20);
-        document.getElementById("status").innerText = "Ответ: " + reply;
+        let reply = (await res.text()).replace(/[\r\n]+/g, " ").trim().slice(0, 35);
+        
+        document.getElementById("status").innerText = "Ты: " + userText + "\nИИ: " + reply;
         await rxCharacteristic.writeValue(new TextEncoder().encode(reply + "\n"));
       }
     });
