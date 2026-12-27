@@ -10,6 +10,17 @@ const TX_CHAR = "6e400002-b5a3-f393-e0a9-e50e24dcca9e";
 const RX_CHAR = "6e400003-b5a3-f393-e0a9-e50e24dcca9e";
 let rxCharacteristic;
 
+// Функция отправки длинного текста кусочками по 18 байт (лимит BLE)
+async function sendToMicrobit(fullText) {
+  const encoder = new TextEncoder();
+  const data = encoder.encode(fullText + "\n");
+  for (let i = 0; i < data.length; i += 18) {
+    const chunk = data.slice(i, i + 18);
+    await rxCharacteristic.writeValue(chunk);
+    await new Promise(r => setTimeout(r, 60));
+  }
+}
+
 document.getElementById("btn").onclick = async () => {
   try {
     document.getElementById("status").innerText = "Ищу плату...";
@@ -24,20 +35,20 @@ document.getElementById("btn").onclick = async () => {
     const txCharacteristic = await service.getCharacteristic(TX_CHAR);
     await txCharacteristic.startNotifications();
     
-    document.getElementById("status").innerText = "Чат готов! Набирай текст на micro:bit";
+    document.getElementById("status").innerText = "Чат готов! Пиши на micro:bit";
 
     txCharacteristic.addEventListener("characteristicvaluechanged", async (e) => {
       let userText = new TextDecoder().decode(e.target.value).trim();
       if (userText.length > 0) {
         document.getElementById("status").innerText = "Ты: " + userText + "\nДумаю...";
-        let prompt = encodeURIComponent("Answer very shortly (max 25 chars) in English: " + userText);
+        let prompt = encodeURIComponent("Answer in English only, max 60 characters, no emojis: " + userText);
         let url = ("https : // text . pollinations . ai / " + prompt + "?seed=" + Math.random()).replaceAll(" ", "");
         
         const res = await fetch(url);
-        let reply = (await res.text()).replace(/[\r\n]+/g, " ").trim().slice(0, 35);
+        let reply = (await res.text()).replace(/[^\x20-\x7E]/g, "").trim().slice(0, 80);
         
         document.getElementById("status").innerText = "Ты: " + userText + "\nИИ: " + reply;
-        await rxCharacteristic.writeValue(new TextEncoder().encode(reply + "\n"));
+        await sendToMicrobit(reply);
       }
     });
   } catch (err) {
